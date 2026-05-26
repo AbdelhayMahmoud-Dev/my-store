@@ -1,9 +1,14 @@
 import xss from "xss";
 
-// ─── Recursive Sanitization ────────────────────
+const xssOptions = {
+  whiteList: {},          // ⛔ منع كل الـ HTML tags
+  stripIgnoreTag: true,   // 🗑️ حذف الـ tags بدل escape
+  stripIgnoreTagBody: ["script"], // ← إضافة دي
+};
+
 const sanitizeValue = (value) => {
   if (typeof value === "string") {
-    return xss(value.trim());
+    return xss(value.trim(), xssOptions);
   }
   
   if (typeof value === "object" && value !== null) {
@@ -15,7 +20,6 @@ const sanitizeValue = (value) => {
   return value;
 };
 
-// ─── Sanitize Middleware ───────────────────────
 const sanitize = (req, res, next) => {
   if (req.body) req.body = sanitizeValue(req.body);
   if (req.query) req.query = sanitizeValue(req.query);

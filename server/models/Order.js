@@ -1,81 +1,59 @@
 import mongoose from "mongoose";
+import crypto from "crypto";
 
 const orderItemSchema = new mongoose.Schema(
   {
-    product: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Product",
-      required: true,
-    },
-    title: { type: String, required: true },
-    price: { type: Number, required: true },
-    image: { type: String, required: true },
-    quantity: {
-      type: Number,
-      required: true,
-      min: [1, "Quantity must be at least 1"],
-    },
+    product: { type: mongoose.Schema.Types.ObjectId, ref: "Product", required: true },
+    title: String,
+    price: Number,
+    image: String,
+    quantity: { type: Number, min: 1 },
   },
   { _id: false }
 );
 
-const shippingInfoSchema = new mongoose.Schema(
+const shippingSchema = new mongoose.Schema(
   {
-    fullName: { type: String, required: true, trim: true },
-    address: { type: String, required: true, trim: true },
-    city: { type: String, required: true, trim: true },
-    phone: { type: String, required: true, trim: true },
+    fullName: String,
+    address: String,
+    city: String,
+    phone: String,
   },
   { _id: false }
 );
 
 const orderSchema = new mongoose.Schema(
   {
-    user: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
-    },
+    user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+
     orderNumber: {
       type: String,
       unique: true,
     },
+
     items: {
       type: [orderItemSchema],
-      validate: {
-        validator: (items) => items.length > 0,
-        message: "Order must have at least one item",
-      },
-    },
-    shippingInfo: {
-      type: shippingInfoSchema,
       required: true,
     },
-    totalItems: {
-      type: Number,
-      required: true,
-      min: 1,
-    },
-    totalPrice: {
-      type: Number,
-      required: true,
-      min: 0,
-    },
+
+    shippingInfo: shippingSchema,
+
+    totalItems: Number,
+    totalPrice: Number,
+
     status: {
       type: String,
       enum: ["pending", "processing", "shipped", "delivered", "cancelled"],
       default: "pending",
     },
   },
-  {
-    timestamps: true,
-  }
+  { timestamps: true }
 );
 
-// Auto-generate orderNumber قبل الحفظ
+// 🔥 Secure order number
 orderSchema.pre("save", function (next) {
   if (!this.orderNumber) {
-    this.orderNumber = `ORD-${Date.now()}-${Math.random().toString(36).substr(2, 5).toUpperCase()}`;
+    this.orderNumber = `ORD-${Date.now()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
   }
   next();
 });
@@ -84,7 +62,6 @@ orderSchema.pre("save", function (next) {
 orderSchema.index({ user: 1 });
 orderSchema.index({ status: 1 });
 orderSchema.index({ orderNumber: 1 });
-orderSchema.index({ createdAt: -1 });
 
 const Order = mongoose.model("Order", orderSchema);
 

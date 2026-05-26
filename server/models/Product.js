@@ -1,73 +1,75 @@
 import mongoose from "mongoose";
+import slugify from "slugify";
 
 const productSchema = new mongoose.Schema(
   {
     title: {
       type: String,
-      required: [true, "Title is required"],
+      required: true,
       trim: true,
-      minlength: [3, "Title must be at least 3 characters"],
-      maxlength: [200, "Title cannot exceed 200 characters"],
+      minlength: 3,
+      maxlength: 100,
+    },
+    slug: {
+      type: String,
+      unique: true,
     },
     price: {
       type: Number,
-      required: [true, "Price is required"],
-      min: [0, "Price cannot be negative"],
+      required: true,
+      min: 0.01,
     },
     category: {
       type: String,
-      required: [true, "Category is required"],
-      lowercase: true,
-      trim: true,
-      enum: {
-        values: ["electronics", "clothing", "accessories", "jewelery"],
-        message: "Invalid category",
-      },
+      required: true,
+      enum: ["electronics", "clothing", "accessories", "jewelery"],
     },
     description: {
       type: String,
-      required: [true, "Description is required"],
+      required: true,
       trim: true,
-      maxlength: [2000, "Description cannot exceed 2000 characters"],
+      minlength: 10,
+      maxlength: 1000,
     },
     image: {
       type: String,
-      required: [true, "Image URL is required"],
+      required: true,
     },
+    cloudinaryPublicId: String,
+
     rating: {
-      rate: {
-        type: Number,
-        default: 0,
-        min: 0,
-        max: 5,
-      },
-      count: {
-        type: Number,
-        default: 0,
-        min: 0,
-      },
+      average: { type: Number, default: 0 },
+      count: { type: Number, default: 0 },
     },
+
     stock: {
       type: Number,
-      required: [true, "Stock is required"],
-      min: [0, "Stock cannot be negative"],
+      required: true,
+      min: 0,
       default: 0,
     },
+
     isActive: {
       type: Boolean,
       default: true,
     },
   },
-  {
-    timestamps: true,
-  }
+  { timestamps: true }
 );
 
-// Indexes للـ search والـ filter
+// 🔥 Generate slug
+productSchema.pre("save", function (next) {
+  if (this.isModified("title")) {
+    this.slug = slugify(this.title, { lower: true });
+  }
+  next();
+});
+
+// 🔥 Indexes
 productSchema.index({ title: "text", description: "text" });
-productSchema.index({ category: 1 });
-productSchema.index({ price: 1 });
-productSchema.index({ isActive: 1 });
+productSchema.index({ slug: 1 });
+productSchema.index({ category: 1, price: 1 });
+productSchema.index({ isActive: 1, createdAt: -1 });
 
 const Product = mongoose.model("Product", productSchema);
 
